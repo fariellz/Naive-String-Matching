@@ -1,8 +1,3 @@
-// aplikasi.cpp - MotifLab: aplikasi desktop Windows (GDI+) untuk Tugas Besar AKA
-// Pencarian motif DNA: Naive String Matching iteratif vs rekursif.
-// Kompilasi (MinGW-w64):
-//   g++ -std=c++17 -O2 -static -mwindows -Wl,--stack,67108864 aplikasi.cpp
-//       -o PencarianMotif.exe -lgdiplus -lgdi32 -lcomdlg32 -lole32
 #define NOMINMAX
 #define _WIN32_WINNT 0x0601
 #include <algorithm>
@@ -21,8 +16,7 @@ using std::max;
 #include "benchmark.hpp"
 using namespace Gdiplus;
 
-// ======================= konstanta & status =======================
-static const int W_LOG = 1280, H_LOG = 770;      // ukuran jendela (satuan logis)
+static const int W_LOG = 1280, H_LOG = 770;    
 static const int MAKS_N = 20000;
 enum { B_ITER = 1, B_REK, B_SK0 = 10, B_SK1, B_SK2, B_SK3, B_DATA = 20, B_CSV, B_RUN, B_LIN = 30, B_LOG };
 
@@ -32,7 +26,7 @@ static HWND hWnd, hUkuran, hMotif;
 static HBRUSH hBrEdit;
 static HFONT hFontEdit;
 static WNDPROC editLama;
-static float S = 1.0f;                           // skala DPI
+static float S = 1.0f;                          
 static std::vector<Baris> rows;
 static CRITICAL_SECTION cs;
 static bool pakaiI = true, pakaiR = true, logMode = false, running = false, statusErr = false;
@@ -43,12 +37,11 @@ static std::string status = "Siap. Atur parameter, lalu tekan Jalankan Analisis.
 static std::string skenarioSelesai;
 static double animT = 1.0;
 static DWORD animMulai = 0;
-static float mx = -1, my = -1;                   // posisi mouse (satuan logis)
+static float mx = -1, my = -1;                   
 static bool lacak = false;
 
 static const int TABEL_BARIS = 7;
 
-// ======================= util teks & warna =======================
 static Color col(int a, int r, int g, int b) { return Color((BYTE)a, (BYTE)r, (BYTE)g, (BYTE)b); }
 static const Color MINT = col(255, 134, 239, 160), CYAN = col(255, 79, 209, 240), GOLD = col(255, 255, 200, 87),
                    NAVY = col(255, 15, 42, 92), PUTIH = col(255, 255, 255, 255);
@@ -116,7 +109,6 @@ static std::string fmtTime(double us) {
 }
 static double ease(double t) { return 1 - std::pow(1 - t, 3); }
 
-// ======================= bentuk dasar =======================
 static void rr(GraphicsPath& p, RectF r, float rad) {
     float d = rad * 2;
     p.AddArc(r.X, r.Y, d, d, 180, 90);
@@ -190,7 +182,6 @@ static int hitTest(float x, float y) {
     return 0;
 }
 
-// ======================= data =======================
 static std::vector<Baris> snapshot() {
     EnterCriticalSection(&cs);
     std::vector<Baris> v = rows;
@@ -207,7 +198,6 @@ static std::string namaSkenario(int s) {
     return n[s];
 }
 
-// Ambil hanya basa A, C, G, T dari FASTA / teks / CSV-TSV Kaggle
 static std::string bacaDNA(const char* path) {
     std::ifstream in(path);
     std::string baris, dna;
@@ -339,7 +329,6 @@ static void eksporCsv() {
     setStatus("Tabel diekspor ke CSV.");
 }
 
-// ======================= statistik =======================
 struct Stat { bool adaRasio = false; double rasio = 0; double banding = 0, cocok = 0; int nmax = 0; bool adaOrde = false; double orde = 0; bool orderIter = true; };
 static Stat hitungStat(const std::vector<Baris>& v) {
     Stat st;
@@ -378,14 +367,13 @@ static Stat hitungStat(const std::vector<Baris>& v) {
     return st;
 }
 
-// ======================= gambar: komponen =======================
 static void kartuStat(Graphics& g, int i, const std::string& label, const std::string& nilai, const std::string& sub, Color ikon) {
     RectF r(394.f + i * 216, 26, 202, 90);
     card(g, r);
     tx(g, label, r.X + 16, r.Y + 13, 11.5f, MINT, FontStyleRegular, StringAlignmentNear, 140);
     tx(g, nilai, r.X + 16, r.Y + 31, 29, PUTIH, FontStyleBold, StringAlignmentNear, 172);
     tx(g, sub, r.X + 16, r.Y + 68, 10.5f, col(185, 255, 255, 255), FontStyleRegular, StringAlignmentNear, 172);
-    // ikon batang berwarna (mengikuti ilustrasi referensi)
+   
     GraphicsPath p;
     rr(p, RectF(r.GetRight() - 38, r.Y + 13, 20, 20), 6);
     LinearGradientBrush b(PointF(r.GetRight() - 38, r.Y + 13), PointF(r.GetRight() - 18, r.Y + 33), ikon, col(255, std::max(0, ikon.GetR() - 50), std::max(0, ikon.GetG() - 50), std::max(0, ikon.GetB() - 50)));
@@ -408,7 +396,6 @@ static void gambarGrafik(Graphics& g, const std::vector<Baris>& v) {
     tx(g, logMode ? "waktu (log) terhadap input size n (log)" : "waktu eksekusi terhadap input size n", 414, 167, 11.5f, col(190, 255, 255, 255));
     pill(g, rectOf(B_LIN), "Linear", !logMode, CYAN, MINT, hover == B_LIN, 12);
     pill(g, rectOf(B_LOG), "Log-Log", logMode, CYAN, MINT, hover == B_LOG, 12);
-    // legenda
     float lx = 800;
     if (pakaiI) {
         SolidBrush b(MINT);
@@ -454,7 +441,6 @@ static void gambarGrafik(Graphics& g, const std::vector<Baris>& v) {
         return;
     }
 
-    // ---- skala ----
     double xmax = v.back().n, vmax = 0, vmin = 1e18;
     for (auto& b : v) {
         if (pakaiI && b.iter > 0) { vmax = std::max(vmax, b.iter); vmin = std::min(vmin, b.iter); }
@@ -472,7 +458,6 @@ static void gambarGrafik(Graphics& g, const std::vector<Baris>& v) {
         if (logMode) return (float)(Bt - (std::log10(std::max(t, 1e-4)) - lymin) / (lymax - lymin) * (Bt - T));
         return (float)(Bt - t / ymax * (Bt - T));
     };
-    // ---- grid & label ----
     if (!logMode) {
         for (int i = 0; i <= 4; i++) {
             float y = Bt - (Bt - T) * i / 4;
@@ -501,7 +486,6 @@ static void gambarGrafik(Graphics& g, const std::vector<Baris>& v) {
     g.DrawLine(&axis, L, T, L, Bt);
     tx(g, "input size n", L, Bt + 28, 11.5f, col(190, 255, 255, 255), FontStyleRegular, StringAlignmentCenter, R - L);
 
-    // ---- seri (dengan animasi penyingkapan) ----
     GraphicsState gs = g.Save();
     g.SetClip(RectF(L - 10, T - 12, (R - L + 24) * (float)animT, Bt - T + 24));
     for (int s = 0; s < 2; s++) {
@@ -534,7 +518,6 @@ static void gambarGrafik(Graphics& g, const std::vector<Baris>& v) {
     }
     g.Restore(gs);
 
-    // ---- tooltip ----
     if (animT >= 1 && mx >= L - 6 && mx <= R + 6 && my >= T - 6 && my <= Bt + 6) {
         int best = 0;
         float bd = 1e9f;
@@ -617,7 +600,6 @@ static void gambar(Graphics& g) {
     g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
     g.ScaleTransform(S, S);
 
-    // latar gradasi biru + lingkaran dekoratif
     LinearGradientBrush bg(PointF(0, 0), PointF((float)W_LOG, (float)H_LOG), col(255, 20, 50, 105), col(255, 114, 168, 230));
     g.FillRectangle(&bg, 0, 0, W_LOG, H_LOG);
     SolidBrush d1(col(16, 255, 255, 255)), d2(col(12, 255, 255, 255));
@@ -626,7 +608,6 @@ static void gambar(Graphics& g) {
 
     std::vector<Baris> v = snapshot();
 
-    // ---- kolom kiri: identitas ----
     {
         GraphicsPath lp;
         rr(lp, RectF(36, 22, 40, 40), 11);
@@ -652,7 +633,6 @@ static void gambar(Graphics& g) {
     tx(g, "Iteratif vs Rekursif", 36, 206, 17, PUTIH);
     tx(g, "Bandingkan running time pencarian motif DNA dan lihat kompleksitas O(n·m) pada data nyata.", 36, 234, 12.f, MINT, FontStyleRegular, StringAlignmentNear, 322, 40, true);
 
-    // ---- kartu kontrol ----
     card(g, RectF(36, 284, 330, 432), 20);
     const Color lab = col(220, 134, 239, 160);
     tx(g, "ALGORITMA", 52, 292, 11, lab, FontStyleBold);
@@ -679,7 +659,6 @@ static void gambar(Graphics& g) {
     }
     tx(g, status, 40, 724, 11.5f, statusErr ? col(255, 255, 176, 160) : col(230, 255, 255, 255), FontStyleRegular, StringAlignmentNear, 326, 34, true);
 
-    // ---- kolom kanan ----
     Stat st = hitungStat(v);
     double a = running ? 0 : animT;
     std::string v0 = "–", s0 = "pilih kedua algoritma", v1 = "–", s1 = "belum ada data", v2 = "–", s2 = "belum ada data", v3 = "–", s3 = "butuh ≥ 3 titik data";
@@ -704,7 +683,6 @@ static void gambar(Graphics& g) {
     tx(g, "Kelompok IF-49-02  ·  Analisis Kompleksitas Algoritma  ·  Semester Ganjil 2026/2027", 0, 752, 10.5f, col(150, 255, 255, 255), FontStyleRegular, StringAlignmentCenter, (float)W_LOG);
 }
 
-// ======================= jendela =======================
 static LRESULT CALLBACK editProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     if (m == WM_KEYDOWN && w == VK_RETURN) { PostMessage(GetParent(h), WM_COMMAND, B_RUN, 0); return 0; }
     if (m == WM_CHAR && w == VK_RETURN) return 0;
@@ -780,7 +758,7 @@ static LRESULT CALLBACK proses(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP + 3: progN = (int)wp; InvalidateRect(w, nullptr, FALSE); return 0;
     case WM_APP + 1:
         progDone = (int)wp;
-        tableScroll = 1 << 20;   // otomatis ke baris terakhir
+        tableScroll = 1 << 20;   
         InvalidateRect(w, nullptr, FALSE);
         return 0;
     case WM_APP + 2: {
