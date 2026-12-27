@@ -10,7 +10,6 @@ enum Skenario { ACAK = 0, TERBAIK, TERBURUK, TERBURUK_PANJANG };
 
 struct Kasus { std::string T, P; };
 
-// data: sekuens dari file dataset (boleh kosong -> DNA acak dengan seed tetap)
 inline Kasus buatKasus(int n, const std::string& motif, Skenario s, const std::string& data) {
     Kasus k; k.P = motif;
     if (s == ACAK) {
@@ -32,7 +31,6 @@ inline Kasus buatKasus(int n, const std::string& motif, Skenario s, const std::s
     return k;
 }
 
-// Banyak perbandingan karakter (dihitung terpisah agar tidak mengganggu waktu)
 inline long long hitungPerbandingan(const Kasus& k) {
     long long c = 0; int n = (int)k.T.size(), m = (int)k.P.size();
     for (int i = 0; i + m <= n; i++)
@@ -42,11 +40,9 @@ inline long long hitungPerbandingan(const Kasus& k) {
 
 typedef int (*Fungsi)(const std::string&, const std::string&);
 
-// Waktu satu pemanggilan (mikrodetik): median dari 7 sampel,
-// tiap sampel mengulang pemanggilan sampai berdurasi minimal 2 ms.
 inline double ukur(Fungsi f, const Kasus& k, int& hasil) {
     using jam = std::chrono::steady_clock;
-    volatile Fungsi panggil = f;                   // cegah optimasi pemanggilan
+    volatile Fungsi panggil = f;                  
     volatile int tampung = 0;
     std::vector<double> sampel;
     for (int s = 0; s < 7; s++) {
