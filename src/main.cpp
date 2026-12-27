@@ -1,3 +1,5 @@
+#define _WIN32_IE 0x0600
+#define _WIN32_WINNT 0x0601
 #include <windows.h>
 #include <commctrl.h>
 #include <commdlg.h>
@@ -12,7 +14,7 @@
 #include <vector>
 #include "algoritma.h"
 
-struct Hasil { int n, m, hit; double it, rek; };   // waktu dalam mikrodetik, -1 = tidak diuji
+struct Hasil { int n, m, hit; double it, rek; };   
 static std::vector<Hasil> data;
 static std::string dataset;
 static HWND hN, hMotif, hSkenario, hIt, hRek, hLog, hTabel;
@@ -34,7 +36,6 @@ static std::string basaSaja(const std::string& s) {
     return r;
 }
 
-// median 7 sampel, tiap sampel minimal 2 ms
 static double ukur(int (*f)(const std::string&, const std::string&),
                    const std::string& T, const std::string& P) {
     using jam = std::chrono::steady_clock;
@@ -72,13 +73,13 @@ static void jalankan(HWND w) {
         int n = atoi(item.c_str());
         if (n < 1 || n > 20000) continue;
         std::string T(n, 'A'), P = motif;
-        if (sk == 0) {                       // acak atau dataset
+        if (sk == 0) {                       
             std::mt19937 rng(2026);
             if ((int)dataset.size() >= n) T = dataset.substr(0, n);
             else for (char& c : T) c = "ACGT"[rng() % 4];
-        } else if (sk == 1) {                // best case
+        } else if (sk == 1) {                
             T.assign(n, P[0] == 'G' ? 'C' : 'G');
-        } else {                             // worst case
+        } else {                            
             int m = sk == 3 ? std::max(1, n / 2) : (int)motif.size();
             P.assign(m, 'A');
             P.back() = 'G';
