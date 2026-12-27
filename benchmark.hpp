@@ -1,4 +1,3 @@
-// benchmark.hpp - pembuatan data uji dan pengukuran waktu
 #ifndef BENCHMARK_HPP
 #define BENCHMARK_HPP
 #include "algoritma.hpp"
