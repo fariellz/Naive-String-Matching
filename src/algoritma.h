@@ -12,14 +12,12 @@ inline int cariIteratif(const std::string& T, const std::string& P) {
     return jumlah;
 }
 
-// Apakah P[j..m-1] sama dengan T[i+j..i+m-1]?
 inline bool cocokRekursif(const std::string& T, const std::string& P, int i, int j) {
     if (j == (int)P.size()) return true;
     if (T[i + j] != P[j]) return false;
     return cocokRekursif(T, P, i, j + 1);
 }
 
-// Banyaknya kemunculan pada posisi awal i..n-m
 inline int hitungDari(const std::string& T, const std::string& P, int i) {
     if (i > (int)T.size() - (int)P.size()) return 0;
     int ada = cocokRekursif(T, P, i, 0) ? 1 : 0;
