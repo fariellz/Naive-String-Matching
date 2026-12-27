@@ -13,17 +13,17 @@ struct Kasus { std::string T, P; };
 inline Kasus buatKasus(int n, const std::string& motif, Skenario s, const std::string& data) {
     Kasus k; k.P = motif;
     if (s == ACAK) {
-        if (!data.empty()) {                       // ulangi bila dataset < n
+        if (!data.empty()) {
             k.T.reserve(n);
             while ((int)k.T.size() < n) k.T += data.substr(0, n - k.T.size());
         } else {
             std::mt19937 r(2026);
             for (int i = 0; i < n; i++) k.T += "ACGT"[r() % 4];
         }
-    } else if (s == TERBAIK) {                     // karakter pertama selalu gagal
+    } else if (s == TERBAIK) {
         k.T.assign(n, 'G');
         if (!k.P.empty()) k.P[0] = 'A';
-    } else {                                       // T = AAAA..., P = AAA..G
+    } else {
         int m = (s == TERBURUK) ? (int)motif.size() : std::max(1, n / 2);
         k.T.assign(n, 'A');
         k.P.assign(m, 'A'); k.P[m - 1] = 'G';
@@ -42,7 +42,7 @@ typedef int (*Fungsi)(const std::string&, const std::string&);
 
 inline double ukur(Fungsi f, const Kasus& k, int& hasil) {
     using jam = std::chrono::steady_clock;
-    volatile Fungsi panggil = f;                  
+    volatile Fungsi panggil = f;
     volatile int tampung = 0;
     std::vector<double> sampel;
     for (int s = 0; s < 7; s++) {
