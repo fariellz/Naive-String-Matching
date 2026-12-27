@@ -23,4 +23,3 @@ Jalankan `build.bat`, lalu buka `MotifLab.exe`.
 - Athala Nabih Salman (103012530007)
 - Aditya Putra Permana (103012530065)
 - Muhammad Fariel (103012500356)
-
